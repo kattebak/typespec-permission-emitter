@@ -90,10 +90,10 @@ options:
 
 ### Options
 
-| Option | Effect |
-|---|---|
-| `package-name` | Name of the emitted package, and the source of the manifest's `service` |
-| `package-version` | Version of the emitted package |
+| Option            | Effect                                                                  |
+| ----------------- | ----------------------------------------------------------------------- |
+| `package-name`    | Name of the emitted package, and the source of the manifest's `service` |
+| `package-version` | Version of the emitted package                                          |
 
 The emitter writes a `package.json` only when both are set.
 
@@ -108,15 +108,15 @@ package.json
 
 ```json
 {
-  "service": "products",
-  "permissionSets": [
-    {
-      "permissionSetId": "ProductCatalogueEdit",
-      "description": "Create and edit products, terms presets and trade templates.",
-      "actions": ["createProduct", "updateProduct", "createTermsPreset"],
-      "policyTemplate": "templates/ProductCatalogueEdit.cedar"
-    }
-  ]
+	"service": "products",
+	"permissionSets": [
+		{
+			"permissionSetId": "ProductCatalogueEdit",
+			"description": "Create and edit products, terms presets and trade templates.",
+			"actions": ["createProduct", "updateProduct", "createTermsPreset"],
+			"policyTemplate": "templates/ProductCatalogueEdit.cedar"
+		}
+	]
 }
 ```
 
