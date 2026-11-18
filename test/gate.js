@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import test from "node:test";
 
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+
 function compile(fixture) {
 	const result = spawnSync(
 		"npx",
@@ -13,12 +15,15 @@ function compile(fixture) {
 			"--config",
 			`test/${fixture}/tspconfig.yaml`,
 		],
-		{ encoding: "utf8" },
+		{
+			encoding: "utf8",
+			env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" },
+		},
 	);
 
 	return {
 		status: result.status,
-		output: `${result.stdout}${result.stderr}`,
+		output: `${result.stdout}${result.stderr}`.replace(ANSI, ""),
 		emitted: existsSync(`build/${fixture}-permissions`),
 	};
 }
