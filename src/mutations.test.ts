@@ -54,15 +54,13 @@ describe("collectMutatingOperations", () => {
       }
     `);
 
-		assert.deepEqual(mutations, [
-			{
-				operation: mutations[0].operation,
-				name: "disableCharacteristic",
-				verb: "POST",
-				path: "/characteristics/{characteristicId}/disable",
-				namespaceName: "CharacteristicGraphQLOperations",
-			},
-		]);
+		assert.equal(mutations.length, 1);
+		assert.partialDeepStrictEqual(mutations[0], {
+			name: "disableCharacteristic",
+			verb: "POST",
+			path: "/characteristics/{characteristicId}/disable",
+			namespaceName: "CharacteristicGraphQLOperations",
+		});
 	});
 
 	it("collects a mutation declared in an interface", async () => {

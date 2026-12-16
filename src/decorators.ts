@@ -34,18 +34,64 @@ export function resolvePermissionSet(
 	program: Program,
 	operation: Operation,
 ): EnumMember | undefined {
-	const own = getPermissionSet(program, operation);
-	if (own) return own;
+	const coverage = resolveOperationCoverage(program, operation);
+	if (coverage.kind === "PermissionSet" || coverage.kind === "Conflicting") {
+		return coverage.permissionSet;
+	}
+	return undefined;
+}
 
-	let scope: Namespace | undefined =
-		operation.interface?.namespace ?? operation.namespace;
-	while (scope) {
-		const declared = getPermissionSet(program, scope);
-		if (declared) return declared;
-		scope = scope.namespace;
+export function $tlmOnly(
+	context: DecoratorContext,
+	target: PermissionSetTarget,
+): void {
+	context.program.stateSet(StateKeys.tlmOnly).add(target);
+}
+
+export type OperationCoverage =
+	| { kind: "PermissionSet"; permissionSet: EnumMember }
+	| { kind: "TlmOnly" }
+	| {
+			kind: "Conflicting";
+			permissionSet: EnumMember;
+			permissionSetSite: PermissionSetTarget;
+			tlmOnlySite: PermissionSetTarget;
+	  }
+	| { kind: "Uncovered" };
+
+export function resolveOperationCoverage(
+	program: Program,
+	operation: Operation,
+): OperationCoverage {
+	const marked = program.stateSet(StateKeys.tlmOnly);
+	let permissionSet: EnumMember | undefined;
+	let permissionSetSite: PermissionSetTarget | undefined;
+	let tlmOnlySite: PermissionSetTarget | undefined;
+
+	let site: PermissionSetTarget | undefined = operation;
+	while (site && !(permissionSet && tlmOnlySite)) {
+		if (!permissionSet) {
+			permissionSet = getPermissionSet(program, site);
+			if (permissionSet) permissionSetSite = site;
+		}
+		if (!tlmOnlySite && marked.has(site)) tlmOnlySite = site;
+		site =
+			site.kind === "Operation"
+				? (site.interface?.namespace ?? site.namespace)
+				: site.namespace;
 	}
 
-	return undefined;
+	if (permissionSet && permissionSetSite && tlmOnlySite) {
+		return {
+			kind: "Conflicting",
+			permissionSet,
+			permissionSetSite,
+			tlmOnlySite,
+		};
+	}
+	if (permissionSet) return { kind: "PermissionSet", permissionSet };
+	if (tlmOnlySite) return { kind: "TlmOnly" };
+	return { kind: "Uncovered" };
 }
 
 export function collectDeclaredPermissionSets(program: Program): EnumMember[] {

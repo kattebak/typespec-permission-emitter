@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import test from "node:test";
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
 
 function compile(fixture) {
+	rmSync(`build/${fixture}-permissions`, { recursive: true, force: true });
 	const result = spawnSync(
 		"npx",
 		[
@@ -34,7 +35,7 @@ test("an uncovered mutation fails the compile and emits nothing", () => {
 	assert.notEqual(status, 0);
 	assert.ok(
 		output.includes(
-			"error @kattebak/typespec-permission-emitter/uncovered-mutation: operation createCharacteristic (POST /characteristics) carries no @permissionSet. Add @permissionSet to the operation or to namespace CharacteristicGraphQLOperations.",
+			"error @kattebak/typespec-permission-emitter/uncovered-mutation: operation createCharacteristic (POST /characteristics) carries neither @permissionSet nor @tlmOnly. Add @permissionSet, or @tlmOnly for a write only the TLM makes, to the operation or to namespace CharacteristicGraphQLOperations.",
 		),
 		output,
 	);
@@ -72,5 +73,72 @@ test("a permission set with an empty action list fails the compile", () => {
 		),
 		output,
 	);
+	assert.equal(emitted, false);
+});
+
+function readEmitted(fixture, fileName) {
+	return JSON.parse(
+		readFileSync(`build/${fixture}-permissions/${fileName}`, "utf8"),
+	);
+}
+
+test("a TLM-only service emits a manifest with no set and its TLM-only actions", () => {
+	const { status, output } = compile("tlm-only");
+
+	assert.equal(status, 0, output);
+	assert.deepEqual(readEmitted("tlm-only", "permission-manifest.json"), {
+		service: "markets",
+		permissionSets: [],
+		tlmOnlyActions: ["createMarketInstrument", "publishMarketPrice"],
+	});
+	assert.deepEqual(readEmitted("tlm-only", "package.json").exports, {
+		"./permission-manifest.json": "./permission-manifest.json",
+	});
+});
+
+test("a TLM-only operation next to a permission set counts as covered", () => {
+	const { status, output } = compile("mixed");
+	const manifest = readEmitted("mixed", "permission-manifest.json");
+
+	assert.equal(status, 0, output);
+	assert.deepEqual(manifest.permissionSets[0].actions, ["createProduct"]);
+	assert.deepEqual(manifest.tlmOnlyActions, ["importProduct"]);
+});
+
+test("a @tlmOnly operation inside a @permissionSet namespace fails the compile and names both sites", () => {
+	const { status, output, emitted } = compile("conflicting");
+
+	assert.notEqual(status, 0);
+	assert.ok(
+		output.includes(
+			"@kattebak/typespec-permission-emitter/conflicting-coverage",
+		),
+		output,
+	);
+	assert.ok(
+		output.includes("(from namespace ProductGraphQLOperations)"),
+		output,
+	);
+	assert.ok(output.includes("(from operation importProduct)"), output);
+	assert.equal(emitted, false);
+});
+
+test("a TLM-only operation sharing a Cedar action ID with a permission set fails the compile", () => {
+	const { status, output, emitted } = compile("action-overlap");
+
+	assert.notEqual(status, 0);
+	assert.ok(
+		output.includes(
+			"error @kattebak/typespec-permission-emitter/conflicting-action-id: TLM-only operation createProduct in namespace ProductImportGraphQLOperations emits Cedar action createProduct, which permission set ProductCatalogueEdit also grants.",
+		),
+		output,
+	);
+	assert.equal(emitted, false);
+});
+
+test("a read-only service with a permission set emits nothing", () => {
+	const { status, output, emitted } = compile("read-only");
+
+	assert.equal(status, 0, output);
 	assert.equal(emitted, false);
 });

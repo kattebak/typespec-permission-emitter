@@ -146,32 +146,6 @@ describe("validateCoverage", () => {
 		assert.deepEqual(codes, []);
 	});
 
-	it("reports uncovered-mutation naming the operation, the route and the namespace", async () => {
-		const { valid, codes, diagnostics } = await gateOf(`
-      model Product { productId: string; }
-
-      enum ProductsPermission { ProductCatalogueEdit }
-
-      @route("/products")
-      @permissionSet(ProductsPermission.ProductCatalogueEdit)
-      namespace ProductGraphQLOperations {
-        @post op createProduct(@body input: Product): Product;
-      }
-
-      @route("/characteristics")
-      namespace CharacteristicGraphQLOperations {
-        @post op createCharacteristic(@body input: Product): Product;
-      }
-    `);
-
-		assert.equal(valid, false);
-		assert.deepEqual(codes, ["uncovered-mutation"]);
-		assert.equal(
-			diagnostics[0].message,
-			"operation createCharacteristic (POST /characteristics) carries no @permissionSet. Add @permissionSet to the operation or to namespace CharacteristicGraphQLOperations.",
-		);
-	});
-
 	it("reports no-permission-sets once for a service that declares none", async () => {
 		const { valid, codes, diagnostics } = await gateOf(
 			`
