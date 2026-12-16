@@ -3,7 +3,6 @@ export {
 	$tlmOnly,
 	collectDeclaredPermissionSets,
 	getPermissionSet,
-	isTlmOnly,
 	namespace,
 	type PermissionSetTarget,
 	resolvePermissionSet,

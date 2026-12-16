@@ -5,6 +5,10 @@ import {
 	listOperationsIn,
 } from "@typespec/compiler";
 import { getHttpOperation } from "@typespec/http";
+import {
+	type OperationCoverage,
+	resolveOperationCoverage,
+} from "./decorators.js";
 
 const MUTATING_VERBS = new Set(["post", "put", "patch", "delete"]);
 
@@ -14,6 +18,7 @@ export interface MutatingOperation {
 	verb: string;
 	path: string;
 	namespaceName: string;
+	coverage: OperationCoverage;
 }
 
 export function isMutatingVerb(verb: string): boolean {
@@ -39,6 +44,7 @@ export function collectMutatingOperations(
 			verb: httpOperation.verb.toUpperCase(),
 			path: httpOperation.path,
 			namespaceName: enclosingNamespaceName(operation),
+			coverage: resolveOperationCoverage(program, operation),
 		});
 	}
 

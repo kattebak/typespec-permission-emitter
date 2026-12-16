@@ -41,7 +41,7 @@ function coverageSites(operation: Operation): PermissionSetTarget[] {
 	return sites;
 }
 
-export function findPermissionSetSite(
+function findPermissionSetSite(
 	program: Program,
 	operation: Operation,
 ): PermissionSetTarget | undefined {
@@ -65,16 +65,45 @@ export function $tlmOnly(
 	context.program.stateSet(StateKeys.tlmOnly).add(target);
 }
 
-export function findTlmOnlySite(
+export type OperationCoverage =
+	| {
+			kind: "PermissionSet";
+			permissionSet: EnumMember;
+			permissionSetSite: PermissionSetTarget;
+	  }
+	| { kind: "TlmOnly"; tlmOnlySite: PermissionSetTarget }
+	| {
+			kind: "Conflicting";
+			permissionSet: EnumMember;
+			permissionSetSite: PermissionSetTarget;
+			tlmOnlySite: PermissionSetTarget;
+	  }
+	| { kind: "Uncovered" };
+
+export function resolveOperationCoverage(
 	program: Program,
 	operation: Operation,
-): PermissionSetTarget | undefined {
+): OperationCoverage {
 	const marked = program.stateSet(StateKeys.tlmOnly);
-	return coverageSites(operation).find((site) => marked.has(site));
-}
+	const sites = coverageSites(operation);
+	const tlmOnlySite = sites.find((site) => marked.has(site));
+	const permissionSetSite = findPermissionSetSite(program, operation);
+	const permissionSet =
+		permissionSetSite && getPermissionSet(program, permissionSetSite);
 
-export function isTlmOnly(program: Program, operation: Operation): boolean {
-	return findTlmOnlySite(program, operation) !== undefined;
+	if (permissionSetSite && permissionSet && tlmOnlySite) {
+		return {
+			kind: "Conflicting",
+			permissionSet,
+			permissionSetSite,
+			tlmOnlySite,
+		};
+	}
+	if (permissionSetSite && permissionSet) {
+		return { kind: "PermissionSet", permissionSet, permissionSetSite };
+	}
+	if (tlmOnlySite) return { kind: "TlmOnly", tlmOnlySite };
+	return { kind: "Uncovered" };
 }
 
 export function collectDeclaredPermissionSets(program: Program): EnumMember[] {

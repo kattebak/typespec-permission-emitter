@@ -11,7 +11,7 @@ export const $lib = createTypeSpecLibrary({
 		"uncovered-mutation": {
 			severity: "error",
 			messages: {
-				default: paramMessage`operation ${"operation"} (${"verb"} ${"path"}) carries no @permissionSet. Add @permissionSet to the operation or to namespace ${"namespace"}.`,
+				default: paramMessage`operation ${"operation"} (${"verb"} ${"path"}) carries neither @permissionSet nor @tlmOnly. Add @permissionSet, or @tlmOnly for a write only the TLM makes, to the operation or to namespace ${"namespace"}.`,
 			},
 		},
 		"no-permission-sets": {
@@ -30,6 +30,12 @@ export const $lib = createTypeSpecLibrary({
 			severity: "error",
 			messages: {
 				default: paramMessage`operation ${"operation"} (${"verb"} ${"path"}) is covered by permission set ${"permissionSet"} (from ${"permissionSetSite"}) and by @tlmOnly (from ${"tlmOnlySite"}). Remove one: a TLM-only operation belongs to no permission set.`,
+			},
+		},
+		"conflicting-action-id": {
+			severity: "error",
+			messages: {
+				default: paramMessage`TLM-only operation ${"operation"} in namespace ${"namespace"} emits Cedar action ${"operation"}, which permission set ${"permissionSet"} also grants. Cedar keys an action by operation name, so rename one of the two operations.`,
 			},
 		},
 	},

@@ -61,8 +61,10 @@ describe("collectMutatingOperations", () => {
 				verb: "POST",
 				path: "/characteristics/{characteristicId}/disable",
 				namespaceName: "CharacteristicGraphQLOperations",
+				coverage: mutations[0].coverage,
 			},
 		]);
+		assert.equal(mutations[0].coverage.kind, "PermissionSet");
 	});
 
 	it("collects a mutation declared in an interface", async () => {

@@ -168,7 +168,7 @@ describe("validateCoverage", () => {
 		assert.deepEqual(codes, ["uncovered-mutation"]);
 		assert.equal(
 			diagnostics[0].message,
-			"operation createCharacteristic (POST /characteristics) carries no @permissionSet. Add @permissionSet to the operation or to namespace CharacteristicGraphQLOperations.",
+			"operation createCharacteristic (POST /characteristics) carries neither @permissionSet nor @tlmOnly. Add @permissionSet, or @tlmOnly for a write only the TLM makes, to the operation or to namespace CharacteristicGraphQLOperations.",
 		);
 	});
 

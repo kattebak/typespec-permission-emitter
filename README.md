@@ -4,7 +4,7 @@ TypeSpec emitter that turns declared permission sets into Amazon Verified Permis
 
 - **`permission-manifest.json`** — one entry per permission set, with its description, the mutations it covers and its template path
 - **Cedar policy templates** — one per permission set, each carrying a `?principal` slot so AVP creates a link per Entra group
-- **A compile gate** — a mutating operation with no permission set fails `tsp compile`
+- **A compile gate**: every mutating operation must carry a permission set or `@tlmOnly`, or `tsp compile` fails. See [The gate](#the-gate).
 
 ## Install
 
@@ -112,7 +112,7 @@ options:
 | `package-name`    | Name of the emitted package, and the source of the manifest's `service` |
 | `package-version` | Version of the emitted package                                          |
 
-The emitter writes a `package.json` only when both are set. A service with no mutating operation emits nothing.
+The emitter writes a `package.json` only when both are set. A service with no mutating operation emits nothing, even when it carries a permission set.
 
 ## Output
 
@@ -152,12 +152,12 @@ permit (
 
 ## The gate
 
-Four conditions raise a TypeSpec error, so `tsp compile` exits non-zero and the emitter writes nothing:
+Every mutating operation must carry exactly one source of coverage: a permission set, or `@tlmOnly` for a write only the TLM makes. Five conditions raise a TypeSpec error, so `tsp compile` exits non-zero and the emitter writes nothing:
 
-- `uncovered-mutation` — a mutating operation carries no permission set.
+- `uncovered-mutation`: a mutating operation carries neither a permission set nor `@tlmOnly`.
 
   ```
-  error @kattebak/typespec-permission-emitter/uncovered-mutation: operation createProduct (POST /products) carries no @permissionSet. Add @permissionSet to the operation or to namespace ProductGraphQLOperations.
+  error @kattebak/typespec-permission-emitter/uncovered-mutation: operation createProduct (POST /products) carries neither @permissionSet nor @tlmOnly. Add @permissionSet, or @tlmOnly for a write only the TLM makes, to the operation or to namespace ProductGraphQLOperations.
   ```
 
 - `no-permission-sets` — the spec declares mutating operations outside `@tlmOnly` and no permission set at all. It replaces the per-operation report, which would otherwise name every mutation in the service.
@@ -165,8 +165,10 @@ Four conditions raise a TypeSpec error, so `tsp compile` exits non-zero and the 
 - `conflicting-coverage`: an operation resolves to both a permission set and `@tlmOnly`. Each operation has exactly one source of coverage, so a `@tlmOnly` operation never sits inside a namespace that carries `@permissionSet`. The error names the site of each decorator.
 
   ```
-  error @kattebak/typespec-permission-emitter/conflicting-coverage: operation importProduct (POST /products/import) is covered by permission set ProductsPermission.ProductCatalogueEdit (from namespace ProductGraphQLOperations) and by @tlmOnly (from operation importProduct). Remove one: a TLM-only operation belongs to no permission set.
+  error @kattebak/typespec-permission-emitter/conflicting-coverage: operation importProduct (POST /products) is covered by permission set ProductsPermission.ProductCatalogueEdit (from namespace ProductGraphQLOperations) and by @tlmOnly (from operation importProduct). Remove one: a TLM-only operation belongs to no permission set.
   ```
+
+- `conflicting-action-id`: a TLM-only operation has the same name as an operation in a permission set. Cedar keys an action by operation name, so a grant of that set would also permit the TLM-only write.
 
 ## Development
 
