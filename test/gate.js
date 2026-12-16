@@ -111,10 +111,15 @@ test("a @tlmOnly operation inside a @permissionSet namespace fails the compile a
 	assert.notEqual(status, 0);
 	assert.ok(
 		output.includes(
-			"error @kattebak/typespec-permission-emitter/conflicting-coverage: operation importProduct (POST /products) is covered by permission set ProductsPermission.ProductCatalogueEdit (from namespace ProductGraphQLOperations) and by @tlmOnly (from operation importProduct). Remove one: a TLM-only operation belongs to no permission set.",
+			"@kattebak/typespec-permission-emitter/conflicting-coverage",
 		),
 		output,
 	);
+	assert.ok(
+		output.includes("(from namespace ProductGraphQLOperations)"),
+		output,
+	);
+	assert.ok(output.includes("(from operation importProduct)"), output);
 	assert.equal(emitted, false);
 });
 

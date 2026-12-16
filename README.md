@@ -152,7 +152,7 @@ permit (
 
 ## The gate
 
-Every mutating operation must carry exactly one source of coverage: a permission set, or `@tlmOnly` for a write only the TLM makes. Five conditions raise a TypeSpec error, so `tsp compile` exits non-zero and the emitter writes nothing:
+Every mutating operation must resolve to a permission set or to `@tlmOnly` for a write only the TLM makes, never to both. The nearest declaration of each kind wins. Five conditions raise a TypeSpec error, so `tsp compile` exits non-zero and the emitter writes nothing:
 
 - `uncovered-mutation`: a mutating operation carries neither a permission set nor `@tlmOnly`.
 
@@ -162,7 +162,7 @@ Every mutating operation must carry exactly one source of coverage: a permission
 
 - `no-permission-sets` — the spec declares mutating operations outside `@tlmOnly` and no permission set at all. It replaces the per-operation report, which would otherwise name every mutation in the service.
 - `empty-permission-set` — a declared set covers no mutating operation, so its template would permit an empty action list.
-- `conflicting-coverage`: an operation resolves to both a permission set and `@tlmOnly`. Each operation has exactly one source of coverage, so a `@tlmOnly` operation never sits inside a namespace that carries `@permissionSet`. The error names the site of each decorator.
+- `conflicting-coverage`: an operation resolves to both a permission set and `@tlmOnly`. The error names both declaration sites, including inherited ones, so a `@tlmOnly` operation inside a namespace that carries `@permissionSet` fails.
 
   ```
   error @kattebak/typespec-permission-emitter/conflicting-coverage: operation importProduct (POST /products) is covered by permission set ProductsPermission.ProductCatalogueEdit (from namespace ProductGraphQLOperations) and by @tlmOnly (from operation importProduct). Remove one: a TLM-only operation belongs to no permission set.

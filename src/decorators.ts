@@ -69,7 +69,7 @@ export function resolveOperationCoverage(
 	let tlmOnlySite: PermissionSetTarget | undefined;
 
 	let site: PermissionSetTarget | undefined = operation;
-	while (site) {
+	while (site && !(permissionSet && tlmOnlySite)) {
 		if (!permissionSet) {
 			permissionSet = getPermissionSet(program, site);
 			if (permissionSet) permissionSetSite = site;
