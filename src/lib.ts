@@ -29,7 +29,7 @@ export const $lib = createTypeSpecLibrary({
 		"conflicting-coverage": {
 			severity: "error",
 			messages: {
-				default: paramMessage`operation ${"operation"} (${"verb"} ${"path"}) carries both @permissionSet(${"permissionSet"}) and @tlmOnly. Keep one: a TLM-only operation belongs to no permission set.`,
+				default: paramMessage`operation ${"operation"} (${"verb"} ${"path"}) is covered by permission set ${"permissionSet"} (from ${"permissionSetSite"}) and by @tlmOnly (from ${"tlmOnlySite"}). Remove one: a TLM-only operation belongs to no permission set.`,
 			},
 		},
 	},

@@ -30,22 +30,32 @@ export function getPermissionSet(
 		| undefined;
 }
 
+function coverageSites(operation: Operation): PermissionSetTarget[] {
+	const sites: PermissionSetTarget[] = [operation];
+	let scope: Namespace | undefined =
+		operation.interface?.namespace ?? operation.namespace;
+	while (scope) {
+		sites.push(scope);
+		scope = scope.namespace;
+	}
+	return sites;
+}
+
+export function findPermissionSetSite(
+	program: Program,
+	operation: Operation,
+): PermissionSetTarget | undefined {
+	return coverageSites(operation).find((site) =>
+		getPermissionSet(program, site),
+	);
+}
+
 export function resolvePermissionSet(
 	program: Program,
 	operation: Operation,
 ): EnumMember | undefined {
-	const own = getPermissionSet(program, operation);
-	if (own) return own;
-
-	let scope: Namespace | undefined =
-		operation.interface?.namespace ?? operation.namespace;
-	while (scope) {
-		const declared = getPermissionSet(program, scope);
-		if (declared) return declared;
-		scope = scope.namespace;
-	}
-
-	return undefined;
+	const site = findPermissionSetSite(program, operation);
+	return site && getPermissionSet(program, site);
 }
 
 export function $tlmOnly(
@@ -55,18 +65,16 @@ export function $tlmOnly(
 	context.program.stateSet(StateKeys.tlmOnly).add(target);
 }
 
-export function isTlmOnly(program: Program, operation: Operation): boolean {
+export function findTlmOnlySite(
+	program: Program,
+	operation: Operation,
+): PermissionSetTarget | undefined {
 	const marked = program.stateSet(StateKeys.tlmOnly);
-	if (marked.has(operation)) return true;
+	return coverageSites(operation).find((site) => marked.has(site));
+}
 
-	let scope: Namespace | undefined =
-		operation.interface?.namespace ?? operation.namespace;
-	while (scope) {
-		if (marked.has(scope)) return true;
-		scope = scope.namespace;
-	}
-
-	return false;
+export function isTlmOnly(program: Program, operation: Operation): boolean {
+	return findTlmOnlySite(program, operation) !== undefined;
 }
 
 export function collectDeclaredPermissionSets(program: Program): EnumMember[] {

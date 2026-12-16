@@ -116,13 +116,13 @@ test("a TLM-only operation next to a permission set counts as covered", () => {
 	});
 });
 
-test("an operation with both a permission set and @tlmOnly fails the compile", () => {
+test("a @tlmOnly operation inside a @permissionSet namespace fails the compile and names both sites", () => {
 	const { status, output, emitted } = compile("conflicting");
 
 	assert.notEqual(status, 0);
 	assert.ok(
 		output.includes(
-			"error @kattebak/typespec-permission-emitter/conflicting-coverage: operation importProduct (POST /products/import) carries both @permissionSet(ProductsPermission.ProductCatalogueEdit) and @tlmOnly.",
+			"error @kattebak/typespec-permission-emitter/conflicting-coverage: operation importProduct (POST /products/import) is covered by permission set ProductsPermission.ProductCatalogueEdit (from namespace ProductGraphQLOperations) and by @tlmOnly (from operation importProduct). Remove one: a TLM-only operation belongs to no permission set.",
 		),
 		output,
 	);
