@@ -12,7 +12,7 @@ import {
 	type MutatingOperation,
 } from "../mutations.js";
 import {
-	type PermissionCoverage,
+	type PermissionManifest,
 	resolveCoverage,
 	validateCoverage,
 } from "../permission-sets.js";
@@ -56,7 +56,7 @@ export const TEST_OUTPUT_DIR = "/build/products-permissions";
 export async function coverageOf(
 	code: string,
 	options: PermissionEmitterOptions = {},
-): Promise<PermissionCoverage> {
+): Promise<PermissionManifest> {
 	const { program, mutations } = await compileFixture(code);
 	return resolveCoverage(program, mutations, options, TEST_OUTPUT_DIR);
 }

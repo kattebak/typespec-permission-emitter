@@ -22,7 +22,11 @@ export async function $onEmit(
 	);
 
 	if (!validateCoverage(context.program, mutations, coverage)) return;
-	if (coverage.permissionSets.length === 0) return;
+	if (
+		coverage.permissionSets.length === 0 &&
+		coverage.tlmOnlyActions.length === 0
+	)
+		return;
 
 	const files: EmittedFile[] = [
 		emitManifest(coverage),

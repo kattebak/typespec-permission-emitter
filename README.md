@@ -24,6 +24,23 @@ A service declares its permission sets as one PascalCase enum and applies member
 
 The enum member name is the permission set id, and it is unique across every service. `@doc` on the member becomes the manifest description and the AVP policy description.
 
+### `@tlmOnly`
+
+Some writes come only from the TLM and never from a browser, so no permission set grants them. `@tlmOnly` marks them:
+
+- On a **namespace** it covers every mutating operation inside it, including nested namespaces and interfaces.
+- On an **operation** it covers that operation alone.
+
+A TLM-only operation counts as covered, so it raises no `uncovered-mutation`. The manifest lists it under `tlmOnlyActions`, and no template grants it. A service whose every mutating operation is TLM only needs no permission set: it emits a manifest with an empty `permissionSets` list. An operation that resolves to both a permission set and `@tlmOnly` fails the compile with `conflicting-coverage`.
+
+```typespec
+@route("/market-instruments")
+@tlmOnly
+namespace MarketInstrumentGraphQLOperations {
+  @post op createMarketInstrument(@body input: MarketInstrument): MarketInstrument;
+}
+```
+
 ### Mutating operations
 
 An operation is mutating when its HTTP verb is `POST`, `PUT`, `PATCH` or `DELETE`. A `GET` in a decorated namespace is skipped, so a read-only namespace needs no permission set.
@@ -95,7 +112,7 @@ options:
 | `package-name`    | Name of the emitted package, and the source of the manifest's `service` |
 | `package-version` | Version of the emitted package                                          |
 
-The emitter writes a `package.json` only when both are set.
+The emitter writes a `package.json` only when both are set. A service with no mutating operation emits nothing.
 
 ## Output
 
@@ -116,7 +133,8 @@ package.json
 			"actions": ["createProduct", "updateProduct", "createTermsPreset"],
 			"policyTemplate": "templates/ProductCatalogueEdit.cedar"
 		}
-	]
+	],
+	"tlmOnlyActions": []
 }
 ```
 
@@ -134,7 +152,7 @@ permit (
 
 ## The gate
 
-Three conditions raise a TypeSpec error, so `tsp compile` exits non-zero and the emitter writes nothing:
+Four conditions raise a TypeSpec error, so `tsp compile` exits non-zero and the emitter writes nothing:
 
 - `uncovered-mutation` — a mutating operation carries no permission set.
 
@@ -142,8 +160,9 @@ Three conditions raise a TypeSpec error, so `tsp compile` exits non-zero and the
   error @kattebak/typespec-permission-emitter/uncovered-mutation: operation createProduct (POST /products) carries no @permissionSet. Add @permissionSet to the operation or to namespace ProductGraphQLOperations.
   ```
 
-- `no-permission-sets` — the spec declares mutating operations and no permission set at all. It replaces the per-operation report, which would otherwise name every mutation in the service.
+- `no-permission-sets` — the spec declares mutating operations outside `@tlmOnly` and no permission set at all. It replaces the per-operation report, which would otherwise name every mutation in the service.
 - `empty-permission-set` — a declared set covers no mutating operation, so its template would permit an empty action list.
+- `conflicting-coverage`: an operation resolves to both a permission set and `@tlmOnly`.
 
 ## Development
 
@@ -152,6 +171,6 @@ npm ci
 npm test
 ```
 
-`npm test` builds, lints, runs the unit suites, compiles the `test/products` fixture through the emitter, asserts the emitted manifest and templates, and asserts that each of the three gate fixtures fails the compile.
+`npm test` builds, lints, runs the unit suites, compiles the `test/products` fixture through the emitter, asserts the emitted manifest and templates, asserts that each gate fixture fails the compile, and asserts the manifests of the TLM-only fixtures.
 
-Releases run through semantic-release on a push to `main`, and stay off until the `RELEASE_ENABLED` repository variable is set to `true`.
+Releases run through semantic-release on a push to `main`, and stay off until the `RELEASE_ENABLED` repository variable is set to `true`. The Release step publishes to npm with the `NPM_TOKEN` repository secret.

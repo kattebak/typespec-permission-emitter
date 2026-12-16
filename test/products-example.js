@@ -47,6 +47,7 @@ test("manifest names the service, the sets, their docs and their actions", async
 				policyTemplate: "templates/CharacteristicLifecycle.cedar",
 			},
 		],
+		tlmOnlyActions: [],
 	});
 });
 

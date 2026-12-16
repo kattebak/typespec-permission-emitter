@@ -13,6 +13,7 @@ const COVERAGE = {
 			policyTemplate: "templates/ProductCatalogueEdit.cedar",
 		},
 	],
+	tlmOnlyActions: ["createMarketInstrument"],
 };
 
 describe("emitManifest", () => {
@@ -31,6 +32,7 @@ describe("emitManifest", () => {
 					policyTemplate: "templates/ProductCatalogueEdit.cedar",
 				},
 			],
+			tlmOnlyActions: ["createMarketInstrument"],
 		});
 	});
 });

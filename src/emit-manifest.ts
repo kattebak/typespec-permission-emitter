@@ -1,9 +1,9 @@
 import type { EmittedFile } from "./emit-template.js";
-import type { PermissionCoverage } from "./permission-sets.js";
+import type { PermissionManifest } from "./permission-sets.js";
 
 export const MANIFEST_FILE_NAME = "permission-manifest.json";
 
-export function emitManifest(coverage: PermissionCoverage): EmittedFile {
+export function emitManifest(coverage: PermissionManifest): EmittedFile {
 	return {
 		fileName: MANIFEST_FILE_NAME,
 		content: `${JSON.stringify(coverage, null, 2)}\n`,

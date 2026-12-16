@@ -48,6 +48,27 @@ export function resolvePermissionSet(
 	return undefined;
 }
 
+export function $tlmOnly(
+	context: DecoratorContext,
+	target: PermissionSetTarget,
+): void {
+	context.program.stateSet(StateKeys.tlmOnly).add(target);
+}
+
+export function isTlmOnly(program: Program, operation: Operation): boolean {
+	const marked = program.stateSet(StateKeys.tlmOnly);
+	if (marked.has(operation)) return true;
+
+	let scope: Namespace | undefined =
+		operation.interface?.namespace ?? operation.namespace;
+	while (scope) {
+		if (marked.has(scope)) return true;
+		scope = scope.namespace;
+	}
+
+	return false;
+}
+
 export function collectDeclaredPermissionSets(program: Program): EnumMember[] {
 	const members = new Set<EnumMember>();
 	for (const value of program.stateMap(StateKeys.permissionSet).values()) {

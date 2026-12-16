@@ -1,7 +1,9 @@
 export {
 	$permissionSet,
+	$tlmOnly,
 	collectDeclaredPermissionSets,
 	getPermissionSet,
+	isTlmOnly,
 	namespace,
 	type PermissionSetTarget,
 	resolvePermissionSet,
@@ -16,7 +18,7 @@ export {
 	type MutatingOperation,
 } from "./mutations.js";
 export {
-	type PermissionCoverage,
+	type PermissionManifest,
 	type PermissionSetEntry,
 	resolveCoverage,
 	resolveServiceName,

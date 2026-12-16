@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import test from "node:test";
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
 
 function compile(fixture) {
+	rmSync(`build/${fixture}-permissions`, { recursive: true, force: true });
 	const result = spawnSync(
 		"npx",
 		[
@@ -69,6 +70,59 @@ test("a permission set with an empty action list fails the compile", () => {
 	assert.ok(
 		output.includes(
 			"permission set ProductsPermission.ProductHeadRead covers no mutating operation",
+		),
+		output,
+	);
+	assert.equal(emitted, false);
+});
+
+function readEmitted(fixture, fileName) {
+	return JSON.parse(
+		readFileSync(`build/${fixture}-permissions/${fileName}`, "utf8"),
+	);
+}
+
+test("a TLM-only service emits a manifest with no set and its TLM-only actions", () => {
+	const { status, output } = compile("tlm-only");
+
+	assert.equal(status, 0, output);
+	assert.ok(!output.includes("no-permission-sets"), output);
+	assert.deepEqual(readEmitted("tlm-only", "permission-manifest.json"), {
+		service: "markets",
+		permissionSets: [],
+		tlmOnlyActions: ["createMarketInstrument", "publishMarketPrice"],
+	});
+	assert.deepEqual(readEmitted("tlm-only", "package.json").exports, {
+		"./permission-manifest.json": "./permission-manifest.json",
+	});
+});
+
+test("a TLM-only operation next to a permission set counts as covered", () => {
+	const { status, output } = compile("mixed");
+
+	assert.equal(status, 0, output);
+	assert.deepEqual(readEmitted("mixed", "permission-manifest.json"), {
+		service: "mixed",
+		permissionSets: [
+			{
+				permissionSetId: "ProductCatalogueEdit",
+				description:
+					"Create and edit products, terms presets and trade templates.",
+				actions: ["createProduct"],
+				policyTemplate: "templates/ProductCatalogueEdit.cedar",
+			},
+		],
+		tlmOnlyActions: ["importProduct"],
+	});
+});
+
+test("an operation with both a permission set and @tlmOnly fails the compile", () => {
+	const { status, output, emitted } = compile("conflicting");
+
+	assert.notEqual(status, 0);
+	assert.ok(
+		output.includes(
+			"error @kattebak/typespec-permission-emitter/conflicting-coverage: operation importProduct (POST /products/import) carries both @permissionSet(ProductsPermission.ProductCatalogueEdit) and @tlmOnly.",
 		),
 		output,
 	);
