@@ -14,6 +14,8 @@ export async function $onEmit(
 		context.program,
 		context.program.getGlobalNamespaceType(),
 	);
+	if (mutations.length === 0) return;
+
 	const coverage = resolveCoverage(
 		context.program,
 		mutations,
@@ -21,7 +23,6 @@ export async function $onEmit(
 		context.emitterOutputDir,
 	);
 
-	if (mutations.length === 0) return;
 	if (!validateCoverage(context.program, mutations, coverage)) return;
 
 	const files: EmittedFile[] = [

@@ -30,32 +30,15 @@ export function getPermissionSet(
 		| undefined;
 }
 
-function coverageSites(operation: Operation): PermissionSetTarget[] {
-	const sites: PermissionSetTarget[] = [operation];
-	let scope: Namespace | undefined =
-		operation.interface?.namespace ?? operation.namespace;
-	while (scope) {
-		sites.push(scope);
-		scope = scope.namespace;
-	}
-	return sites;
-}
-
-function findPermissionSetSite(
-	program: Program,
-	operation: Operation,
-): PermissionSetTarget | undefined {
-	return coverageSites(operation).find((site) =>
-		getPermissionSet(program, site),
-	);
-}
-
 export function resolvePermissionSet(
 	program: Program,
 	operation: Operation,
 ): EnumMember | undefined {
-	const site = findPermissionSetSite(program, operation);
-	return site && getPermissionSet(program, site);
+	const coverage = resolveOperationCoverage(program, operation);
+	if (coverage.kind === "PermissionSet" || coverage.kind === "Conflicting") {
+		return coverage.permissionSet;
+	}
+	return undefined;
 }
 
 export function $tlmOnly(
@@ -66,12 +49,8 @@ export function $tlmOnly(
 }
 
 export type OperationCoverage =
-	| {
-			kind: "PermissionSet";
-			permissionSet: EnumMember;
-			permissionSetSite: PermissionSetTarget;
-	  }
-	| { kind: "TlmOnly"; tlmOnlySite: PermissionSetTarget }
+	| { kind: "PermissionSet"; permissionSet: EnumMember }
+	| { kind: "TlmOnly" }
 	| {
 			kind: "Conflicting";
 			permissionSet: EnumMember;
@@ -85,13 +64,24 @@ export function resolveOperationCoverage(
 	operation: Operation,
 ): OperationCoverage {
 	const marked = program.stateSet(StateKeys.tlmOnly);
-	const sites = coverageSites(operation);
-	const tlmOnlySite = sites.find((site) => marked.has(site));
-	const permissionSetSite = findPermissionSetSite(program, operation);
-	const permissionSet =
-		permissionSetSite && getPermissionSet(program, permissionSetSite);
+	let permissionSet: EnumMember | undefined;
+	let permissionSetSite: PermissionSetTarget | undefined;
+	let tlmOnlySite: PermissionSetTarget | undefined;
 
-	if (permissionSetSite && permissionSet && tlmOnlySite) {
+	let site: PermissionSetTarget | undefined = operation;
+	while (site) {
+		if (!permissionSet) {
+			permissionSet = getPermissionSet(program, site);
+			if (permissionSet) permissionSetSite = site;
+		}
+		if (!tlmOnlySite && marked.has(site)) tlmOnlySite = site;
+		site =
+			site.kind === "Operation"
+				? (site.interface?.namespace ?? site.namespace)
+				: site.namespace;
+	}
+
+	if (permissionSet && permissionSetSite && tlmOnlySite) {
 		return {
 			kind: "Conflicting",
 			permissionSet,
@@ -99,10 +89,8 @@ export function resolveOperationCoverage(
 			tlmOnlySite,
 		};
 	}
-	if (permissionSetSite && permissionSet) {
-		return { kind: "PermissionSet", permissionSet, permissionSetSite };
-	}
-	if (tlmOnlySite) return { kind: "TlmOnly", tlmOnlySite };
+	if (permissionSet) return { kind: "PermissionSet", permissionSet };
+	if (tlmOnlySite) return { kind: "TlmOnly" };
 	return { kind: "Uncovered" };
 }
 
