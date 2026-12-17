@@ -4,7 +4,7 @@ TypeSpec emitter that turns declared permission sets into Amazon Verified Permis
 
 - **`permission-manifest.json`** — one entry per permission set, with its description, the mutations it covers and its template path
 - **Cedar policy templates** — one per permission set, each carrying a `?principal` slot so AVP creates a link per Entra group
-- **A compile gate**: `tsp compile` fails when a permission set covers no mutating operation, or when an operation outside every set shares its Cedar action name with a set. See [The gate](#the-gate).
+- **A compile gate**: `tsp compile` fails when a permission set covers no mutating operation, or when a mutating operation outside every set shares its Cedar action name with a set. See [The gate](#the-gate).
 
 ## Install
 
@@ -134,17 +134,17 @@ permit (
 
 ## The gate
 
-Authorization is deny by default: Amazon Verified Permissions denies any request that no policy permits. A mutating operation with no `@permissionSet` joins no set, so no policy template grants it. Verified Permissions then refuses it from the browser, and the SigV4/IAM path remains its caller. That operation compiles. A service with mutations and no set emits a manifest with an empty `permissionSets` list.
+Authorization is deny by default: Amazon Verified Permissions denies any request that no policy permits. A mutating operation with no `@permissionSet` joins no set, so no generated policy template grants it. That operation compiles. A service with mutations and no set emits a manifest with an empty `permissionSets` list.
 
 Two conditions raise a TypeSpec error, so `tsp compile` exits non-zero and the emitter writes nothing:
 
-- `empty-permission-set`: a declared set covers no mutating operation, so its template would permit an empty action list.
+- `empty-permission-set`: a service has at least one mutating operation, and a declared set covers none of them, so its template would permit an empty action list.
 
   ```
   error @kattebak/typespec-permission-emitter/empty-permission-set: permission set ProductsPermission.ProductHeadRead covers no mutating operation, so its policy template would permit an empty action list. Apply @permissionSet(ProductsPermission.ProductHeadRead) to a namespace or an operation with a POST, PUT, PATCH or DELETE, or drop the member.
   ```
 
-- `conflicting-action-id`: an operation with no set has the same name as an action in a set. Cedar keys an action by operation name, so a grant of that set would also permit the unlisted operation.
+- `conflicting-action-id`: a mutating operation with no set has the same name as an action in a set. Cedar keys an action by operation name, so a grant of that set would also permit the unlisted operation.
 
   ```
   error @kattebak/typespec-permission-emitter/conflicting-action-id: operation createProduct in namespace ProductImportGraphQLOperations carries no @permissionSet but emits Cedar action createProduct, which permission set ProductCatalogueEdit grants. Cedar keys an action by operation name, so a grant of that set also permits this operation. Rename one of the two operations.
@@ -159,4 +159,4 @@ npm test
 
 `npm test` builds, lints, runs the unit suite, compiles the `test/products` fixture through the emitter and asserts the emitted manifest and templates. It then compiles each gate fixture (`empty-set`, `uncovered`, `no-sets`, `action-overlap` and `read-only`) and asserts its exit status and its output.
 
-Releases run through semantic-release on a push to `main`, and stay off until the `RELEASE_ENABLED` repository variable is set to `true`. The Release step publishes to npm with the `NPM_TOKEN` repository secret.
+Releases run through semantic-release on every push to `main` once the tests pass. The Release step publishes to npm with the `NPM_TOKEN` repository secret.
