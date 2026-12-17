@@ -136,7 +136,7 @@ permit (
 
 Amazon Verified Permissions denies a request unless a policy permits it. The emitter adds a mutation to the template of the permission set it resolves to. A mutation that resolves to no set appears in no generated template. The emitter writes a manifest with an empty `permissionSets` array for a service that has mutations and declares zero sets.
 
-The gate raises two errors. Either one makes `tsp compile` exit with a non-zero status, and the emitter then writes no files:
+Either diagnostic makes `tsp compile` exit with a non-zero status. The emitter then writes no files:
 
 - `empty-permission-set`: a declared set covers zero mutations in a service with at least one mutation.
 
@@ -157,6 +157,6 @@ npm ci
 npm test
 ```
 
-`npm test` builds, lints and runs the unit tests. It compiles the `test/products` fixture with and without the package options and checks the manifest and templates. The gate tests check the exit status, the diagnostics and the emitted files of the `empty-set`, `uncovered`, `no-sets`, `action-overlap` and `read-only` fixtures.
+`npm test` builds, lints and runs the unit tests. It compiles the `test/products` fixture with and without the package options. The example tests check the manifest and templates of the default output, and the package metadata and exports of the packaged output. The gate tests check the exit status, the diagnostics and the emitted files of the `empty-set`, `uncovered`, `no-sets`, `action-overlap` and `read-only` fixtures.
 
 Releases run through semantic-release on every push to `main` once the tests pass. The Release step publishes to npm with the `NPM_TOKEN` repository secret.
