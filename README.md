@@ -4,7 +4,7 @@ TypeSpec emitter that turns declared permission sets into Amazon Verified Permis
 
 - **`permission-manifest.json`** — one entry per permission set, with its description, the mutations it covers and its template path
 - **Cedar policy templates** — one per permission set, each carrying a `?principal` slot so AVP creates a link per Entra group
-- **A compile gate**: every mutating operation must carry a permission set or `@tlmOnly`, or `tsp compile` fails. See [The gate](#the-gate).
+- [Compile checks](#the-gate)
 
 ## Install
 
@@ -23,23 +23,6 @@ A service declares its permission sets as one PascalCase enum and applies member
 - An operation belongs to exactly one set. The nearest declaration wins.
 
 The enum member name is the permission set id, and it is unique across every service. `@doc` on the member becomes the manifest description and the AVP policy description.
-
-### `@tlmOnly`
-
-Some writes come only from the TLM and never from a browser, so no permission set grants them. `@tlmOnly` marks them:
-
-- On a **namespace** it covers every mutating operation inside it, including nested namespaces and interfaces.
-- On an **operation** it covers that operation alone.
-
-A TLM-only operation counts as covered, so it raises no `uncovered-mutation`. The manifest lists it under `tlmOnlyActions`, and no template grants it. A service whose every mutating operation is TLM only needs no permission set: it emits a manifest with an empty `permissionSets` list. An operation that resolves to both a permission set and `@tlmOnly` fails the compile with `conflicting-coverage`.
-
-```typespec
-@route("/market-instruments")
-@tlmOnly
-namespace MarketInstrumentGraphQLOperations {
-  @post op createMarketInstrument(@body input: MarketInstrument): MarketInstrument;
-}
-```
 
 ### Mutating operations
 
@@ -133,8 +116,7 @@ package.json
 			"actions": ["createProduct", "updateProduct", "createTermsPreset"],
 			"policyTemplate": "templates/ProductCatalogueEdit.cedar"
 		}
-	],
-	"tlmOnlyActions": []
+	]
 }
 ```
 
@@ -152,23 +134,21 @@ permit (
 
 ## The gate
 
-Every mutating operation must resolve to a permission set or to `@tlmOnly` for a write only the TLM makes, never to both. The nearest declaration of each kind wins. Five conditions raise a TypeSpec error, so `tsp compile` exits non-zero and the emitter writes nothing:
+Amazon Verified Permissions denies a request unless a policy permits it. The emitter adds a mutation to the template of the permission set it resolves to. A mutation that resolves to no set appears in no generated template. The emitter writes a manifest with an empty `permissionSets` array for a service that has mutations and declares zero sets.
 
-- `uncovered-mutation`: a mutating operation carries neither a permission set nor `@tlmOnly`.
+Either diagnostic makes `tsp compile` exit with a non-zero status. The emitter then writes no files:
 
-  ```
-  error @kattebak/typespec-permission-emitter/uncovered-mutation: operation createProduct (POST /products) carries neither @permissionSet nor @tlmOnly. Add @permissionSet, or @tlmOnly for a write only the TLM makes, to the operation or to namespace ProductGraphQLOperations.
-  ```
-
-- `no-permission-sets` — the spec declares mutating operations outside `@tlmOnly` and no permission set at all. It replaces the per-operation report, which would otherwise name every mutation in the service.
-- `empty-permission-set` — a declared set covers no mutating operation, so its template would permit an empty action list.
-- `conflicting-coverage`: an operation resolves to both a permission set and `@tlmOnly`. The error names both declaration sites, including inherited ones, so a `@tlmOnly` operation inside a namespace that carries `@permissionSet` fails.
+- `empty-permission-set`: a declared set covers zero mutations in a service with at least one mutation.
 
   ```
-  error @kattebak/typespec-permission-emitter/conflicting-coverage: operation importProduct (POST /products) is covered by permission set ProductsPermission.ProductCatalogueEdit (from namespace ProductGraphQLOperations) and by @tlmOnly (from operation importProduct). Remove one: a TLM-only operation belongs to no permission set.
+  error @kattebak/typespec-permission-emitter/empty-permission-set: permission set ProductsPermission.ProductHeadRead covers no mutating operation, so its policy template would permit an empty action list. Apply @permissionSet(ProductsPermission.ProductHeadRead) to a namespace or an operation with a POST, PUT, PATCH or DELETE, or drop the member.
   ```
 
-- `conflicting-action-id`: a TLM-only operation has the same name as an operation in a permission set. Cedar keys an action by operation name, so a grant of that set would also permit the TLM-only write.
+- `conflicting-action-id`: a mutation outside all sets shares a name with a set action in the same compile. The emitter uses operation names as Cedar action IDs.
+
+  ```
+  error @kattebak/typespec-permission-emitter/conflicting-action-id: operation createProduct in namespace ProductImportGraphQLOperations carries no @permissionSet but emits Cedar action createProduct, which permission set ProductCatalogueEdit grants. Cedar keys an action by operation name, so a grant of that set also permits this operation. Rename one of the two operations.
+  ```
 
 ## Development
 
@@ -177,6 +157,6 @@ npm ci
 npm test
 ```
 
-`npm test` builds, lints, runs the unit suites, compiles the `test/products` fixture through the emitter, asserts the emitted manifest and templates, asserts that each gate fixture fails the compile, and asserts the manifests of the TLM-only fixtures.
+`npm test` builds, lints and runs the unit tests. It compiles the `test/products` fixture with and without the package options. The example tests check the manifest and templates of the default output, and the package metadata and exports of the packaged output. The gate tests check the exit status, the diagnostics and the emitted files of the `empty-set`, `uncovered`, `no-sets`, `action-overlap` and `read-only` fixtures.
 
-Releases run through semantic-release on a push to `main`, and stay off until the `RELEASE_ENABLED` repository variable is set to `true`. The Release step publishes to npm with the `NPM_TOKEN` repository secret.
+Releases run through semantic-release on every push to `main` once the tests pass. The Release step publishes to npm with the `NPM_TOKEN` repository secret.
