@@ -138,7 +138,7 @@ Authorization is deny by default: Amazon Verified Permissions denies any request
 
 Two conditions raise a TypeSpec error, so `tsp compile` exits non-zero and the emitter writes nothing:
 
-- `empty-permission-set`: a service has at least one mutating operation, and a declared set covers none of them, so its template would permit an empty action list.
+- `empty-permission-set`: a service has at least one mutating operation, and a declared set covers none of them, so its template would permit an empty action list. A service with no mutating operation emits nothing and raises no error, even when it declares a set.
 
   ```
   error @kattebak/typespec-permission-emitter/empty-permission-set: permission set ProductsPermission.ProductHeadRead covers no mutating operation, so its policy template would permit an empty action list. Apply @permissionSet(ProductsPermission.ProductHeadRead) to a namespace or an operation with a POST, PUT, PATCH or DELETE, or drop the member.
