@@ -15,7 +15,6 @@ namespace ProductGraphQLOperations {
 }
 
 @route("/product-imports")
-@tlmOnly
 namespace ProductImportGraphQLOperations {
 	@post op createProduct(): void;
 }

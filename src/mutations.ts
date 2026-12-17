@@ -1,14 +1,16 @@
-import type { Namespace, Operation, Program } from "@typespec/compiler";
+import type {
+	EnumMember,
+	Namespace,
+	Operation,
+	Program,
+} from "@typespec/compiler";
 import {
 	getLocationContext,
 	getNamespaceFullName,
 	listOperationsIn,
 } from "@typespec/compiler";
 import { getHttpOperation } from "@typespec/http";
-import {
-	type OperationCoverage,
-	resolveOperationCoverage,
-} from "./decorators.js";
+import { resolvePermissionSet } from "./decorators.js";
 
 const MUTATING_VERBS = new Set(["post", "put", "patch", "delete"]);
 
@@ -18,7 +20,7 @@ export interface MutatingOperation {
 	verb: string;
 	path: string;
 	namespaceName: string;
-	coverage: OperationCoverage;
+	permissionSet: EnumMember | undefined;
 }
 
 export function isMutatingVerb(verb: string): boolean {
@@ -44,7 +46,7 @@ export function collectMutatingOperations(
 			verb: httpOperation.verb.toUpperCase(),
 			path: httpOperation.path,
 			namespaceName: enclosingNamespaceName(operation),
-			coverage: resolveOperationCoverage(program, operation),
+			permissionSet: resolvePermissionSet(program, operation),
 		});
 	}
 

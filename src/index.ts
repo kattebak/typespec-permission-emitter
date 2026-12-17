@@ -1,6 +1,5 @@
 export {
 	$permissionSet,
-	$tlmOnly,
 	collectDeclaredPermissionSets,
 	getPermissionSet,
 	namespace,

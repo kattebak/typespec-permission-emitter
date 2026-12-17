@@ -1,5 +1,0 @@
-emit:
-  - "@kattebak/typespec-permission-emitter"
-options:
-  "@kattebak/typespec-permission-emitter":
-    emitter-output-dir: "{cwd}/build/mixed-permissions"

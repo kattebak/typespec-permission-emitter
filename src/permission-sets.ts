@@ -1,9 +1,6 @@
 import type { EnumMember, Program } from "@typespec/compiler";
-import { getDoc, getNamespaceFullName, NoTarget } from "@typespec/compiler";
-import {
-	collectDeclaredPermissionSets,
-	type PermissionSetTarget,
-} from "./decorators.js";
+import { getDoc } from "@typespec/compiler";
+import { collectDeclaredPermissionSets } from "./decorators.js";
 import { type PermissionEmitterOptions, reportDiagnostic } from "./lib.js";
 import type { MutatingOperation } from "./mutations.js";
 
@@ -17,7 +14,6 @@ export interface PermissionSetEntry {
 export interface PermissionManifest {
 	service: string;
 	permissionSets: PermissionSetEntry[];
-	tlmOnlyActions: string[];
 }
 
 export function templatePath(permissionSetId: string): string {
@@ -44,10 +40,9 @@ export function resolveCoverage(
 		declared.map((member) => [member, []]),
 	);
 
-	for (const { coverage, name } of mutations) {
-		if (coverage.kind !== "PermissionSet" && coverage.kind !== "Conflicting")
-			continue;
-		actionsBySet.get(coverage.permissionSet)?.push(name);
+	for (const { permissionSet, name } of mutations) {
+		if (!permissionSet) continue;
+		actionsBySet.get(permissionSet)?.push(name);
 	}
 
 	return {
@@ -58,9 +53,6 @@ export function resolveCoverage(
 			actions: actionsBySet.get(member) ?? [],
 			policyTemplate: templatePath(member.name),
 		})),
-		tlmOnlyActions: mutations
-			.filter((mutation) => mutation.coverage.kind === "TlmOnly")
-			.map((mutation) => mutation.name),
 	};
 }
 
@@ -69,58 +61,7 @@ export function validateCoverage(
 	mutations: MutatingOperation[],
 	manifest: PermissionManifest,
 ): boolean {
-	if (mutations.length === 0) return true;
-
 	let valid = true;
-
-	for (const mutation of mutations) {
-		const { coverage } = mutation;
-		if (coverage.kind !== "Conflicting") continue;
-		valid = false;
-		reportDiagnostic(program, {
-			code: "conflicting-coverage",
-			target: mutation.operation,
-			format: {
-				operation: mutation.name,
-				verb: mutation.verb,
-				path: mutation.path,
-				permissionSet: `${coverage.permissionSet.enum.name}.${coverage.permissionSet.name}`,
-				permissionSetSite: describeSite(coverage.permissionSetSite),
-				tlmOnlySite: describeSite(coverage.tlmOnlySite),
-			},
-		});
-	}
-
-	const uncovered = mutations.filter(
-		(mutation) => mutation.coverage.kind === "Uncovered",
-	);
-
-	if (manifest.permissionSets.length === 0) {
-		if (uncovered.length === 0) return valid;
-		reportDiagnostic(program, {
-			code: "no-permission-sets",
-			target: NoTarget,
-			format: {
-				service: manifest.service,
-				count: String(uncovered.length),
-			},
-		});
-		return false;
-	}
-
-	for (const mutation of uncovered) {
-		valid = false;
-		reportDiagnostic(program, {
-			code: "uncovered-mutation",
-			target: mutation.operation,
-			format: {
-				operation: mutation.name,
-				verb: mutation.verb,
-				path: mutation.path,
-				namespace: mutation.namespaceName,
-			},
-		});
-	}
 
 	for (const member of collectDeclaredPermissionSets(program)) {
 		const entry = manifest.permissionSets.find(
@@ -141,7 +82,7 @@ export function validateCoverage(
 		),
 	);
 	for (const mutation of mutations) {
-		if (mutation.coverage.kind !== "TlmOnly") continue;
+		if (mutation.permissionSet) continue;
 		const permissionSetId = permissionSetByAction.get(mutation.name);
 		if (!permissionSetId) continue;
 		valid = false;
@@ -157,9 +98,4 @@ export function validateCoverage(
 	}
 
 	return valid;
-}
-
-function describeSite(site: PermissionSetTarget): string {
-	if (site.kind === "Operation") return `operation ${site.name}`;
-	return `namespace ${getNamespaceFullName(site)}`;
 }

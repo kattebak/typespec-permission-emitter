@@ -120,7 +120,10 @@ describe("resolveServiceName", () => {
 			),
 			"products",
 		);
-		assert.equal(resolveServiceName({ "package-name": "tlm" }, "/x"), "tlm");
+		assert.equal(
+			resolveServiceName({ "package-name": "markets" }, "/x"),
+			"markets",
+		);
 	});
 });
 
@@ -146,9 +149,8 @@ describe("validateCoverage", () => {
 		assert.deepEqual(codes, []);
 	});
 
-	it("reports no-permission-sets once for a service that declares none", async () => {
-		const { valid, codes, diagnostics } = await gateOf(
-			`
+	it("passes a service whose mutations carry no set", async () => {
+		const { valid, codes } = await gateOf(`
       model Product { productId: string; }
 
       @route("/products")
@@ -156,16 +158,10 @@ describe("validateCoverage", () => {
         @post op createProduct(@body input: Product): Product;
         @delete op deleteProduct(@path productId: string): void;
       }
-    `,
-			{ "package-name": "@stxgroup/products-permissions" },
-		);
+    `);
 
-		assert.equal(valid, false);
-		assert.deepEqual(codes, ["no-permission-sets"]);
-		assert.match(
-			diagnostics[0].message,
-			/service "products" declares 2 mutating operations and no @permissionSet/,
-		);
+		assert.equal(valid, true);
+		assert.deepEqual(codes, []);
 	});
 
 	it("reports empty-permission-set for a set that covers only reads", async () => {
