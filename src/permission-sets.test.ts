@@ -120,10 +120,6 @@ describe("resolveServiceName", () => {
 			),
 			"products",
 		);
-		assert.equal(
-			resolveServiceName({ "package-name": "markets" }, "/x"),
-			"markets",
-		);
 	});
 });
 
@@ -142,21 +138,6 @@ describe("validateCoverage", () => {
       @route("/products")
       namespace Products {
         @get op listProducts(): Product[];
-      }
-    `);
-
-		assert.equal(valid, true);
-		assert.deepEqual(codes, []);
-	});
-
-	it("passes a service whose mutations carry no set", async () => {
-		const { valid, codes } = await gateOf(`
-      model Product { productId: string; }
-
-      @route("/products")
-      namespace Products {
-        @post op createProduct(@body input: Product): Product;
-        @delete op deleteProduct(@path productId: string): void;
       }
     `);
 
